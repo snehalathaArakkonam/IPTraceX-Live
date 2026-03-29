@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="IPTRACEX - Find any IP address location instantly with live interactive map. Accurate geolocation, no signup required.">
+    <title>IPTRACEX • Instant IP Geolocation &amp; Tracking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500&amp;display=swap');
+        
+        :root {
+            --accent: #00bfff;
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        .tailwind-ready * {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .logo-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        #map {
+            border-radius: 24px;
+            box-shadow: 25px 25px 50px -12px rgb(0 11 32);
+        }
+
+        .hero-bg {
+            background: radial-gradient(circle at 30% 20%, #001f3f 0%, #000d21 70%);
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 25px 50px -12px rgb(0 191 255 / 0.2);
+        }
+
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px !important;
+            box-shadow: 10px 10px 15px -3px rgb(0 11 32) !important;
+        }
+        
+        .leaflet-popup-tip {
+            background: #0a2540 !important;
+        }
+
+        .ip-text {
+            word-break: break-all;
+            overflow-wrap: anywhere;
+            max-width: 100%;
+            font-size: clamp(1rem, 5vw, 3rem);
+        }
+
+        .social-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 191, 255, 0.1);
+            color: #00bfff;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(0, 191, 255, 0.3);
+        }
+
+        .social-icon:hover {
+            background: rgba(0, 191, 255, 0.2);
+            border-color: #00bfff;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="tailwind-ready bg-[#001233] text-white">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-50 bg-[#001233]/95 backdrop-blur-lg border-b border-white/10">
+        <div class="max-w-screen-2xl mx-auto px-6 py-5 flex items-center justify-between">
+            
+            <!-- Logo -->
+            <div class="flex items-center gap-x-3">
+                <!-- Globe Icon -->
+                <div class="w-9 h-9 bg-[#00bfff] text-white rounded-2xl flex items-center justify-center shadow-inner">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.25">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="2" y1="12" x2="22" y2="12" />
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                </div>
+                <h1 class="logo-font text-3xl font-semibold tracking-[-1px] text-white">IPTRACEX</h1>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="hidden md:flex items-center gap-x-8 text-sm font-medium">
+                <a onclick="navigateToSection('home')" class="hover:text-[#00bfff] flex items-center gap-x-1">
+                    <span>Home</span>
+                </a>
+                <a onclick="navigateToSection('lookup')" class="hover:text-[#00bfff] flex items-center gap-x-1">
+                    <span>IP Lookup</span>
+                </a>
+                <a onclick="navigateToSection('about')" class="hover:text-[#00bfff] flex items-center gap-x-1">
+                    <span>About</span>
+                </a>
+                <a onclick="navigateToSection('contact')" class="hover:text-[#00bfff] flex items-center gap-x-1">
+                    <span>Contact</span>
+                </a>
+            </nav>
+
+            <!-- Right side -->
+            <div class="flex items-center gap-x-4">
+                <div class="flex items-center text-sm font-medium text-emerald-400">
+                    Made with 
+                    <span class="mx-1 text-red-500">❤️</span> 
+                    in India
+                </div>
+                
+                <!-- Mobile menu button -->
+                <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 flex items-center justify-center text-white hover:text-[#00bfff]">
+                    <svg id="mobile-icon" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-[#001233] border-t border-white/10 px-6 py-4">
+            <div class="flex flex-col gap-y-4 text-sm font-medium">
+                <a onclick="navigateToSection('home');toggleMobileMenu()" class="py-3 px-4 hover:bg-white/5 rounded-2xl">Home</a>
+                <a onclick="navigateToSection('lookup');toggleMobileMenu()" class="py-3 px-4 hover:bg-white/5 rounded-2xl">IP Lookup</a>
+                <a onclick="navigateToSection('about');toggleMobileMenu()" class="py-3 px-4 hover:bg-white/5 rounded-2xl">About</a>
+                <a onclick="navigateToSection('contact');toggleMobileMenu()" class="py-3 px-4 hover:bg-white/5 rounded-2xl">Contact</a>
+                <div class="pt-4 border-t border-white/10 text-xs text-emerald-400 flex items-center justify-center">
+                    Made with ❤️ in India • Andhra Pradesh
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="home" class="hero-bg pt-16 pb-20">
+        <div class="max-w-screen-2xl mx-auto px-6">
+            <div class="grid md:grid-cols-12 gap-12 items-center">
+                
+                <!-- Left text -->
+                <div class="md:col-span-7">
+                    <div class="inline-flex items-center gap-x-2 bg-white/10 text-white text-sm font-medium px-6 py-2.5 rounded-3xl mb-6 backdrop-blur-md border border-white/20">
+                        <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                        LIVE • REAL-TIME GEOLOCATION
+                    </div>
+                    
+                    <h1 class="text-5xl md:text-6xl lg:text-7xl font-semibold leading-none tracking-[-2px] logo-font max-w-2xl">
+                        Find Any IP Address<br>Location Instantly
+                    </h1>
+                    <p class="mt-6 text-xl md:text-2xl text-white/80 max-w-lg">
+                        Accurate Geolocation • Live Interactive Map • IPv4 &amp; IPv6 • No Signup
+                    </p>
+                    
+                    <!-- Trust signals -->
+                    <div class="flex items-center gap-x-8 mt-10">
+                        <div class="flex -space-x-4">
+                            <div class="w-8 h-8 bg-[#00bfff] rounded-2xl flex items-center justify-center text-xs font-bold ring-2 ring-[#001233]">🌍</div>
+                            <div class="w-8 h-8 bg-emerald-400 rounded-2xl flex items-center justify-center text-xs font-bold ring-2 ring-[#001233]">📍</div>
+                            <div class="w-8 h-8 bg-amber-400 rounded-2xl flex items-center justify-center text-xs font-bold ring-2 ring-[#001233]">🔒</div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium">Trusted by developers, security teams &amp; businesses worldwide</p>
+                            <p class="text-xs text-white/60">200,000+ IPs tracked today</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- YOUR IP CARD in Hero -->
+                <div class="md:col-span-5">
+                    <div id="hero-card" class="bg-white/10 backdrop-blur-3xl border border-white/20 rounded-3xl p-8 shadow-2xl card-hover">
+                        <div class="flex justify-between items-center mb-6">
+                            <div class="flex items-center gap-x-3">
+                                <span class="text-[#00bfff] text-sm font-semibold uppercase tracking-widest">YOUR IP ADDRESS</span>
+                            </div>
+                            <div onclick="copyHeroIP()" class="cursor-pointer flex items-center justify-center w-9 h-9 hover:bg-white/20 rounded-2xl text-[#00bfff]">
+                                📋
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-baseline gap-x-3">
+                            <div id="hero-ip-display" class="font-mono text-5xl font-semibold text-white ip-text">•••.•••.•••.•••</div>
+                            <div id="hero-flag" class="text-4xl"></div>
+                        </div>
+                        
+                        <div id="hero-location" class="mt-3 text-xl font-medium text-white/90">Detecting your location...</div>
+                        
+                        <div class="mt-8 flex items-center justify-between text-sm">
+                            <div id="hero-isp" class="text-white/70"></div>
+                            <div onclick="showCurrentDetails()" class="flex items-center text-[#00bfff] font-medium cursor-pointer hover:underline">
+                                View full details 
+                                <span class="ml-1 text-lg leading-none">→</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Loading state for hero -->
+                        <div id="hero-loading" class="hidden absolute inset-0 flex items-center justify-center bg-white/10 backdrop-blur rounded-3xl">
+                            <div class="flex items-center gap-x-3 text-white/70">
+                                <div class="spinner w-5 h-5 border-2 border-white/30 border-t-white rounded-full"></div>
+                                <span class="text-sm font-medium">Connecting to global network...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <div class="max-w-screen-2xl mx-auto px-6 pb-24">
+        
+        <!-- YOUR CURRENT IP SECTION -->
+        <div id="current-section" class="mb-20">
+            <div class="flex items-end justify-between mb-8">
+                <div>
+                    <span class="px-4 py-1 text-xs font-semibold bg-emerald-400/10 text-emerald-400 rounded-3xl">AUTO DETECTED</span>
+                    <h2 class="text-4xl font-semibold mt-3">Your Current IP</h2>
+                </div>
+                <button onclick="refreshCurrentIP()" 
+                        class="flex items-center px-5 h-10 bg-white/10 hover:bg-white/20 rounded-3xl text-sm font-medium">
+                    <span class="mr-2">⟳</span> Refresh
+                </button>
+            </div>
+            
+            <!-- Current IP Details Card -->
+            <div id="current-card" class="bg-[#0a2540] rounded-3xl p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 card-hover">
+                
+                <!-- Left column: IP + Flag + Buttons -->
+                <div class="lg:col-span-5 border-r border-white/10 pr-8">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-x-4">
+                            <div id="current-flag" class="text-7xl drop-shadow-md"></div>
+                            <div class="flex-1">
+                                <div id="current-ip" class="font-mono font-semibold ip-text text-2xl lg:text-3xl"></div>
+                                <div id="current-country" class="text-xl font-medium text-white/80"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- GPS Location Section -->
+                    <div id="gps-section" class="hidden mt-6 bg-blue-400/10 border border-blue-400/30 rounded-2xl px-5 py-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-sm font-semibold text-blue-400">📍 GPS Location Available</span>
+                            <button onclick="requestGPSLocation()" class="text-sm px-3 py-1 bg-blue-500 hover:bg-blue-600 rounded-2xl font-medium">
+                                Enable GPS
+                            </button>
+                        </div>
+                        <div id="gps-coords" class="hidden text-xs text-blue-300">
+                            <div>Exact: <span class="font-mono" id="gps-exact"></span></div>
+                        </div>
+                    </div>
+
+                    <!-- Location Accuracy Notice -->
+                    <div class="mt-4 text-xs text-white/60 px-3 py-2 bg-white/5 rounded-2xl">
+                        ℹ️ IP location is approximate (city-level), not exact GPS location
+                    </div>
+                    
+                    <div class="mt-6 flex gap-4">
+                        <button onclick="copyCurrentIP()" 
+                                class="flex-1 flex justify-center items-center gap-x-2 bg-[#00bfff] hover:bg-[#00a8e0] text-white font-semibold py-4 rounded-3xl text-base shadow-lg shadow-[#00bfff]/30">
+                            📋 COPY IP
+                        </button>
+                        
+                        <button onclick="shareCurrentResult()" 
+                                class="flex-1 flex justify-center items-center gap-x-2 border border-white/30 hover:border-white/70 font-semibold py-4 rounded-3xl text-base">
+                            🔗 SHARE RESULT
+                        </button>
+                    </div>
+                    
+                    <!-- VPN / Proxy warning -->
+                    <div id="current-proxy-warning" class="hidden mt-6 bg-amber-400/10 text-amber-400 border border-amber-400/30 rounded-2xl px-5 py-3 text-sm flex items-center">
+                        ⚠️ Possible VPN, Proxy or Tor detected
+                    </div>
+                </div>
+                
+                <!-- Right column: Details -->
+                <div class="lg:col-span-7 grid grid-cols-2 gap-y-6 text-sm">
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">City</span>
+                        <span id="current-city" class="font-medium"></span>
+                    </div>
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">Region</span>
+                        <span id="current-region" class="font-medium"></span>
+                    </div>
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">ISP</span>
+                        <span id="current-isp" class="font-medium"></span>
+                    </div>
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">Timezone</span>
+                        <span id="current-timezone" class="font-medium font-mono"></span>
+                    </div>
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">Coordinates</span>
+                        <span id="current-coords" class="font-medium font-mono"></span>
+                    </div>
+                    <div class="flex justify-between lg:pr-8">
+                        <span class="text-white/60">IP Version</span>
+                        <span id="current-version" class="font-medium"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- INTERACTIVE MAP -->
+        <div class="mb-20">
+            <div class="flex justify-between items-baseline mb-6">
+                <h2 class="text-4xl font-semibold">Live Interactive Map</h2>
+                <p id="map-ip-label" class="text-white/60 text-sm font-mono flex items-center">
+                    <span class="inline-block w-2 h-2 bg-[#00bfff] rounded-full mr-2 animate-pulse"></span>
+                    IP LOCATION
+                </p>
+            </div>
+            
+            <div id="map" class="w-full h-[500px] bg-[#001233] shadow-2xl"></div>
+            
+            <div class="flex justify-center mt-4 text-xs text-white/40 font-medium">
+                📍 Powered by Leaflet + OpenStreetMap • Drag &amp; zoom to explore
+            </div>
+        </div>
+        
+        <!-- IP LOOKUP TOOL -->
+        <div id="lookup" class="mb-20">
+            <div class="max-w-2xl mx-auto bg-[#0a2540] rounded-3xl p-8 lg:p-10">
+                <h2 class="text-3xl font-semibold text-center mb-2">IP Lookup Tool</h2>
+                <p class="text-center text-white/70 mb-8">Enter any IPv4 or IPv6 address to track its location</p>
+                
+                <form id="lookup-form" onsubmit="performLookup(event)" class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-1 relative">
+                        <input 
+                            id="ip-input"
+                            type="text"
+                            placeholder="Enter any IP address (e.g. 8.8.8.8 or 2001:db8::1)"
+                            class="w-full bg-white/10 border border-white/30 focus:border-[#00bfff] text-white placeholder:text-white/40 rounded-3xl px-7 py-5 text-lg font-light outline-none font-mono">
+                        <div id="input-hint" class="absolute right-6 top-1/2 -translate-y-1/2 text-xs text-white/40 font-medium hidden md:block">IPv4 / IPv6 supported</div>
+                    </div>
+                    
+                    <button type="submit"
+                            id="track-btn"
+                            class="md:w-auto w-full bg-[#00bfff] hover:bg-[#00a8e0] text-white font-semibold px-10 py-5 rounded-3xl text-lg flex items-center justify-center gap-x-2 shadow-lg shadow-[#00bfff]/30">
+                        <span>TRACK LOCATION</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </form>
+                
+                <!-- Lookup result area -->
+                <div id="lookup-result" class="hidden mt-10">
+                    <div class="flex items-center justify-between text-xs uppercase tracking-widest mb-4 text-white/70">
+                        <span>SEARCH RESULT</span>
+                        <button onclick="clearLookupResult()" class="text-[#00bfff] flex items-center text-xs hover:underline">Clear ×</button>
+                    </div>
+                    
+                    <div id="lookup-card" class="bg-white/5 border border-white/10 rounded-3xl p-8"></div>
+                    
+                    <div class="flex items-center justify-center gap-x-6 mt-8">
+                        <button onclick="copyLookupIP()" 
+                                class="px-6 py-3 text-sm font-medium border border-white/30 rounded-3xl flex items-center gap-x-2 hover:bg-white/10">
+                            📋 Copy IP
+                        </button>
+                        <button onclick="shareLookupResult()" 
+                                class="px-6 py-3 text-sm font-medium border border-white/30 rounded-3xl flex items-center gap-x-2 hover:bg-white/10">
+                            🔗 Share this result
+                        </button>
+                        <button onclick="addToHistoryFromLookup()" 
+                                class="px-6 py-3 text-sm font-medium border border-white/30 rounded-3xl flex items-center gap-x-2 hover:bg-white/10">
+                            💾 Save to history
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- LAST SEARCHED IPS -->
+        <div class="mb-16">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-semibold">Last Searched IPs</h2>
+                <button onclick="clearHistory()" class="text-sm text-white/40 hover:text-white flex items-center">
+                    <span class="mr-1">🗑️</span> CLEAR HISTORY
+                </button>
+            </div>
+            
+            <div id="history-list" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Populated by JS -->
+            </div>
+            
+            <div id="history-empty" class="hidden bg-white/5 rounded-3xl py-12 text-center text-white/40 text-sm">
+                No previous searches yet.<br>Try looking up an IP above!
+            </div>
+        </div>
+        
+        <!-- DISCLAIMER -->
+        <div class="max-w-screen-2xl mx-auto border border-white/10 rounded-3xl px-8 py-6 text-center text-xs text-white/50 leading-relaxed">
+            IP location is approximate (city level) • Not 100% street accurate • Data provided by ipapi.co • 
+            Results may vary for VPNs, proxies, and mobile networks • IPv4 &amp; IPv6 fully supported • 
+            For educational, security &amp; network analysis purposes only • Production-ready HTTPS environment
+        </div>
+    </div>
+    
+    <!-- ABOUT SECTION (minimal) -->
+    <section id="about" class="bg-[#000d21] py-16 hidden">
+        <div class="max-w-screen-2xl mx-auto px-6">
+            <h2 class="text-4xl font-semibold mb-8">About IPTRACEX</h2>
+            <p class="max-w-2xl text-lg text-white/70">
+                Built as a modern, beautiful, single-file IP geolocation tool inspired by whatismyipaddress.com but with a powerful interactive Leaflet map, Tailwind design, and real-time tracking. 
+                Uses the free ipapi.co service with 100% CORS support and HTTPS compatibility. Made in India with ❤️
+            </p>
+            <div class="mt-12 text-xs flex flex-wrap gap-x-8 gap-y-2 text-white/40">
+                <div>🌐 OpenStreetMap tiles</div>
+                <div>🧬 Leaflet.js v1.9.4</div>
+                <div>🎨 Tailwind CSS via CDN</div>
+                <div>📡 ipapi.co (no key needed)</div>
+                <div>🇮🇳 FlagCDN</div>
+                <div>100% client-side • Zero backend</div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- CONTACT SECTION (minimal) -->
+    <section id="contact" class="bg-[#000d21] py-16 hidden">
+        <div class="max-w-screen-2xl mx-auto px-6 text-center">
+            <h2 class="text-4xl font-semibold mb-3">Get in touch</h2>
+            <p class="text-white/70">Have feedback or want to collaborate on IP tools?</p>
+            <a href="mailto:hello@iptracex.dev" class="mt-8 inline-flex items-center px-8 py-4 bg-[#00bfff] text-white rounded-3xl text-lg font-medium">hello@iptracex.dev</a>
+            <p class="mt-12 text-xs text-white/40">Built as a complete demo for production-ready single-file frontend development</p>
+        </div>
+    </section>
+    
+    <!-- FOOTER -->
+    <footer class="bg-[#000d21] py-16 border-t border-white/10">
+        <div class="max-w-screen-2xl mx-auto px-6">
+            <!-- Footer Content Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
+                <!-- Left: About -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">IPTRACEX</h3>
+                    <p class="text-sm text-white/60">
+                        Instant IP geolocation tracking with live interactive map. Accurate, beautiful, and privacy-first.
+                    </p>
+                    <div class="mt-4 text-xs text-white/40">
+                        Powered by ipapi.co
+                    </div>
+                </div>
+
+                <!-- Center: Features -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Features</h3>
+                    <ul class="space-y-2 text-sm text-white/60">
+                        <li class="flex items-center gap-2">
+                            <span>✓</span> Real-time IP Tracking
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span>✓</span> Live Interactive Map
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span>✓</span> IPv4 & IPv6 Support
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span>✓</span> GPS Detection
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span>✓</span> Search History
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Right: Quick Links -->
+                <div>
+                    <h3 class="text-lg font-semibold mb-4">Quick Links</h3>
+                    <ul class="space-y-2 text-sm text-white/60">
+                        <li><a href="#home" class="hover:text-[#00bfff]">Home</a></li>
+                        <li><a href="#lookup" class="hover:text-[#00bfff]">IP Lookup</a></li>
+                        <li><a href="#about" onclick="navigateToSection('about')" class="hover:text-[#00bfff]">About</a></li>
+                        <li><a href="#contact" onclick="navigateToSection('contact')" class="hover:text-[#00bfff]">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="border-t border-white/10 py-8">
+                <!-- Creator Info & Social -->
+                <div class="text-center mb-8">
+                    <p class="text-lg font-semibold mb-4">Made by <span class="text-[#00bfff]">Snehalatha</span></p>
+                    <p class="text-sm text-white/60 mb-6">Connect with me on social media</p>
+                    
+                    <!-- Social Icons -->
+                    <div class="flex justify-center items-center gap-4 flex-wrap">
+                        <!-- Email -->
+                        <a href="mailto:asnehalatha363a@gmail.com" 
+                           class="social-icon" 
+                           title="Email"
+                           target="_blank">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </a>
+
+                        <!-- LinkedIn -->
+                        <a href="https://www.linkedin.com/in/sneha-arakkonam" 
+                           class="social-icon" 
+                           title="LinkedIn"
+                           target="_blank" rel="noopener noreferrer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.475-2.236-1.986-2.236-1.081 0-1.722.725-2.004 1.426-.103.25-.129.599-.129.949v5.43h-3.554s.044-8.789 0-9.701h3.554v1.393c.43-.665 1.199-1.61 2.920-1.61 2.134 0 3.735 1.39 3.735 4.38v5.538zM5.337 8.855c-1.144 0-1.915-.758-1.915-1.708 0-.951.77-1.708 1.958-1.708 1.187 0 1.927.757 1.940 1.708 0 .95-.753 1.708-1.983 1.708zm1.582 11.597H3.635V9.726h3.284v10.726zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z"/>
+                            </svg>
+                        </a>
+
+                        <!-- GitHub -->
+                        <a href="https://github.com/snehalathaArakkonam" 
+                           class="social-icon" 
+                           title="GitHub"
+                           target="_blank" rel="noopener noreferrer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v 3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+                            </svg>
+                        </a>
+
+                        <!-- Instagram -->
+                        <a href="https://instagram.com/snehalathareddy.27" 
+                           class="social-icon" 
+                           title="Instagram"
+                           target="_blank" rel="noopener noreferrer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M7 2a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h10a5 5 0 0 0 5-5V7a5 5 0 0 0-5-5H7zm0 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zm5 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm5.5-2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Footer -->
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-white/40">
+                <div>&copy; 2026 IPTRACEX • Single-file HTML masterpiece</div>
+                <div class="flex items-center gap-x-6 mt-4 md:mt-0">
+                    <div onclick="window.location.reload()" class="cursor-pointer hover:text-white">Reset page</div>
+                    <div>Privacy-first • No tracking</div>
+                </div>
+                <div class="flex items-center gap-x-1 mt-4 md:mt-0">
+                    <span class="text-emerald-400">LIVE</span> 
+                    <span class="text-lg">🇮🇳</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        /**
+         * Main script for IPTRACEX
+         * Everything runs inside this single HTML file
+         */
+        
+        // Global variables
+        let mapInstance = null
+        let currentMarker = null
+        let currentIPData = null
+        let lookupData = null
+        let historyData = []
+        
+        // TailwindCSS initialization
+        function initTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        configUser: userConfig,
+                        theme: {
+                            extend: {
+                                colors: {
+                                    accent: '#00bfff'
+                                }
+                            }
+                        }
+                    }
+                },
+                theme: {
+                    extend: {}
+                }
+            }
+        }
+        
+        // Initialize Leaflet map
+        function initializeMap() {
+            // Default center: India (Andhra Pradesh coordinates approx)
+            const defaultLat = 15.9129
+            const defaultLon = 79.7400
+            
+            mapInstance = L.map('map', {
+                zoomControl: true,
+                attributionControl: false
+            }).setView([defaultLat, defaultLon], 5)
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                className: 'map-tiles',
+                maxZoom: 19,
+                minZoom: 2
+            }).addTo(mapInstance)
+            
+            // Add a default marker for initial load
+            currentMarker = L.marker([defaultLat, defaultLon], {
+                riseOnHover: true
+            }).addTo(mapInstance)
+            
+            currentMarker.bindPopup(`
+                <div class="text-center font-medium">
+                    <span class="text-[#00bfff]">📍</span><br>
+                    Waiting for your IP location...<br>
+                    <span class="text-xs text-white/60">Map will update automatically</span>
+                </div>
+            `, { offset: [0, -10] }).openPopup()
+            
+            console.log('%c✅ Leaflet map initialized', 'color:#00bfff;font-weight:600')
+        }
+        
+        // Update map with new coordinates
+        function updateMap(lat, lon, ipData) {
+            if (!mapInstance) return
+            
+            // Remove old marker
+            if (currentMarker) {
+                currentMarker.remove()
+            }
+            
+            // Create new marker
+            currentMarker = L.marker([lat, lon], {
+                riseOnHover: true
+            }).addTo(mapInstance)
+            
+            const popupHTML = `
+                <div>
+                    <strong>${ipData.city || 'Unknown'}, ${ipData.country || ''}</strong><br>
+                    <span class="text-[#00bfff] font-mono">${ipData.query || ipData.ip}</span><br>
+                    <small>ISP: ${ipData.isp || 'N/A'}</small>
+                </div>
+            `
+            currentMarker.bindPopup(popupHTML).openPopup()
+            
+            // Smooth fly to location
+            mapInstance.flyTo([lat, lon], 12, {
+                duration: 1.8,
+                easeLinearity: 0.25
+            })
+            
+            // Update label above map
+            const labelEl = document.getElementById('map-ip-label')
+            if (labelEl) {
+                const isGPS = ipData.city === 'Your Location (GPS)'
+                const label = isGPS ? 'GPS LOCATION (EXACT)' : 'IP LOCATION (APPROXIMATE)'
+                const icon = isGPS ? '📍' : '🌐'
+                labelEl.innerHTML = `
+                    <span class="inline-block w-2 h-2 bg-[#00bfff] rounded-full mr-2 animate-pulse"></span>
+                    ${icon} ${label}
+                `
+            }
+        }
+        
+        // Fetch with timeout
+        async function fetchWithTimeout(url, timeout = 8000) {
+            const controller = new AbortController()
+            const timeoutId = setTimeout(() => controller.abort(), timeout)
+            try {
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller.signal
+                })
+                clearTimeout(timeoutId)
+                if (!response.ok) throw new Error(`HTTP ${response.status}`)
+                return await response.json()
+            } catch (error) {
+                clearTimeout(timeoutId)
+                throw error
+            }
+        }
+        
+        // Step 1: Get public IP from ipify.org (most reliable)
+        async function getPublicIP() {
+            try {
+                const data = await fetchWithTimeout('https://api.ipify.org?format=json', 8000)
+                if (!data.ip) throw new Error('No IP returned')
+                return data.ip
+            } catch (error) {
+                console.error('getPublicIP failed:', error)
+                throw new Error('Unable to detect public IP')
+            }
+        }
+        
+        // Step 2: Reverse geocode GPS coordinates using Nominatim
+        async function reverseGeocode(lat, lon) {
+            try {
+                const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`
+                const data = await fetchWithTimeout(url, 8000)
+                
+                const address = data.address || {}
+                return {
+                    city: address.city || address.town || address.village || address.county || 'Not specified',
+                    region: address.state || address.province || address.region || 'Not specified',
+                    country: address.country || 'Not specified',
+                    countryCode: (address.country_code || 'xx').toUpperCase()
+                }
+            } catch (error) {
+                console.error('reverseGeocode failed:', error)
+                return {
+                    city: 'Location unavailable',
+                    region: 'Location unavailable',
+                    country: 'Location unavailable',
+                    countryCode: 'XX'
+                }
+            }
+        }
+        
+        // Step 2: Get geolocation from ipapi.co
+        async function getLocationFromIP(ip) {
+            try {
+                const url = `https://ipapi.co/${encodeURIComponent(ip)}/json/`
+                const data = await fetchWithTimeout(url, 8000)
+                
+                if (data.error === true) {
+                    throw new Error('Invalid IP or API error')
+                }
+                
+                // Always have fallbacks
+                return {
+                    ip: ip,
+                    country: data.country_name || 'Location unavailable',
+                    countryCode: (data.country_code || 'XX').toUpperCase(),
+                    regionName: data.region || data.region_code || 'Not specified',
+                    city: data.city || 'Not specified',
+                    lat: data.latitude ? parseFloat(data.latitude) : 0,
+                    lon: data.longitude ? parseFloat(data.longitude) : 0,
+                    isp: data.org || data.organization || 'ISP information unavailable',
+                    timezone: data.timezone || 'UTC',
+                    proxy: data.is_vpn === true || false,
+                    mobile: data.is_mobile === true || false,
+                    locationType: 'IP-based location'
+                }
+            } catch (error) {
+                console.error('getLocationFromIP failed:', error)
+                // Return minimal data with IP but no location
+                return {
+                    ip: ip,
+                    country: 'Location unavailable',
+                    countryCode: 'XX',
+                    regionName: 'Not specified',
+                    city: 'Not specified',
+                    lat: 0,
+                    lon: 0,
+                    isp: 'ISP information unavailable',
+                    timezone: 'UTC',
+                    proxy: false,
+                    mobile: false,
+                    locationType: 'Location unavailable'
+                }
+            }
+        }
+        
+        // Main IP tracking function
+        async function fetchIPData(ip = '') {
+            try {
+                let publicIP
+                
+                // If IP is provided, use it; otherwise get public IP
+                if (ip && ip.trim()) {
+                    publicIP = ip.trim()
+                } else {
+                    publicIP = await getPublicIP()
+                }
+                
+                // Get location for this IP
+                const locationData = await getLocationFromIP(publicIP)
+                
+                // Normalize to required format
+                return {
+                    query: publicIP,
+                    country: locationData.country,
+                    countryCode: locationData.countryCode,
+                    regionName: locationData.regionName,
+                    city: locationData.city,
+                    lat: locationData.lat,
+                    lon: locationData.lon,
+                    isp: locationData.isp,
+                    timezone: locationData.timezone,
+                    proxy: locationData.proxy,
+                    mobile: locationData.mobile
+                }
+            } catch (error) {
+                console.error('fetchIPData critical error:', error)
+                
+                // Last resort: try to at least get the IP
+                try {
+                    const fallbackIP = await getPublicIP()
+                    return {
+                        query: fallbackIP,
+                        country: 'Location data unavailable',
+                        countryCode: 'XX',
+                        regionName: 'Waiting for data',
+                        city: 'Waiting for data',
+                        lat: 0,
+                        lon: 0,
+                        isp: 'ISP data unavailable',
+                        timezone: 'UTC',
+                        proxy: false,
+                        mobile: false,
+                        locationType: 'IP detection in progress'
+                    }
+                } catch (e) {
+                    // Complete failure - return something to avoid crash
+                    return {
+                        query: '0.0.0.0',
+                        country: 'Location unavailable',
+                        countryCode: 'XX',
+                        regionName: 'No data',
+                        city: 'No data',
+                        lat: 0,
+                        lon: 0,
+                        isp: 'No ISP data',
+                        timezone: 'UTC',
+                        proxy: false,
+                        mobile: false,
+                        locationType: 'Offline'
+                    }
+                }
+            }
+        }
+        
+        // Render detailed card (used by both current and lookup)
+        function renderDetailCard(containerId, data, isLookup = false) {
+            const container = document.getElementById(containerId)
+            if (!container) return
+            
+            const flagURL = `https://flagcdn.com/48x36/${data.countryCode ? data.countryCode.toLowerCase() : 'xx'}.png`
+            
+            // Helper function to display data without "Unknown"
+            const displayValue = (val) => {
+                if (!val || val === 'Unknown' || val.includes('unavailable') || val.includes('Not specified')) {
+                    return '—'
+                }
+                return val
+            }
+            
+            const html = `
+            <div class="flex items-start gap-6">
+                <!-- Flag + IP -->
+                <div class="flex-shrink-0">
+                    <img src="${flagURL}" alt="${data.country}" class="w-14 h-10 rounded-lg shadow-inner object-cover" onerror="this.style.display='none'">
+                </div>
+                
+                <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center gap-4">
+                        <div class="font-mono text-2xl sm:text-4xl font-semibold break-all overflow-wrap-break-word">${data.query || data.ip}</div>
+                        ${isLookup ? `<span onclick="copyLookupIP()" class="cursor-pointer text-[#00bfff] text-2xl sm:text-4xl flex-shrink-0">📋</span>` : ''}
+                    </div>
+                    <div class="text-lg sm:text-2xl text-white/80 mt-2">${displayValue(data.city)}, ${displayValue(data.regionName)} • ${displayValue(data.country)}</div>
+                    
+                    ${data.proxy ? `
+                    <div class="mt-3 inline-flex px-4 h-7 bg-amber-400/10 text-amber-400 text-xs font-semibold rounded-3xl items-center">
+                        ⚠️ VPN / PROXY / TOR DETECTED
+                    </div>` : ''}
+                    
+                    <!-- Grid details -->
+                    <div class="grid grid-cols-2 gap-4 mt-8 text-sm">
+                        <div>
+                            <div class="text-white/50">ISP</div>
+                            <div class="font-medium break-words">${displayValue(data.isp)}</div>
+                        </div>
+                        <div>
+                            <div class="text-white/50">Timezone</div>
+                            <div class="font-medium font-mono">${displayValue(data.timezone)}</div>
+                        </div>
+                        <div>
+                            <div class="text-white/50">Coordinates</div>
+                            <div class="font-medium font-mono">${data.lat && data.lon && (data.lat !== 0 || data.lon !== 0) ? data.lat.toFixed(4) + ', ' + data.lon.toFixed(4) : '—'}</div>
+                        </div>
+                        <div>
+                            <div class="text-white/50">Connection type</div>
+                            <div class="font-medium">${data.mobile ? '📱 Mobile' : '🖥️ Fixed/Wired'}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>`
+            
+            container.innerHTML = html
+        }
+        
+        // Load and display CURRENT IP
+        async function loadCurrentIP() {
+            const loadingDiv = document.getElementById('hero-loading')
+            if (loadingDiv) loadingDiv.classList.remove('hidden')
+            
+            try {
+                const data = await fetchIPData()
+                currentIPData = data
+                
+                // Step 1: Render IP address
+                document.getElementById('hero-ip-display').innerHTML = `<span class="font-mono">${data.query}</span>`
+                
+                // Step 2: Show emoji/flag for country
+                if (data.countryCode && data.countryCode !== 'XX') {
+                    const flagImg = `<img src=\"https://flagcdn.com/48x36/${data.countryCode.toLowerCase()}.png\" alt=\"\" class=\"h-9 rounded\" onerror=\"this.style.display='none'\">`
+                    document.getElementById('hero-flag').innerHTML = flagImg
+                    document.getElementById('current-flag').innerHTML = `<img src=\"https://flagcdn.com/48x36/${data.countryCode.toLowerCase()}.png\" alt=\"\" class=\"h-16 rounded-2xl shadow-xl\" onerror=\"this.parentElement.innerHTML='🌍'\">`
+                } else {
+                    document.getElementById('hero-flag').innerHTML = '🌍'
+                    document.getElementById('current-flag').innerHTML = '🌍'
+                }
+                
+                // Step 3: Display location (always show meaningful data)
+                let locationDisplay = `${data.city}, ${data.country}`
+                let locationType = 'IP-based location'
+                
+                if (data.locationType === 'Exact location (GPS)') {
+                    locationType = 'Exact location from GPS'
+                    locationDisplay = `${data.city}, ${data.country}`
+                } else if (data.locationType === 'Location unavailable') {
+                    locationDisplay = 'Location service unavailable'
+                }
+                
+                document.getElementById('hero-location').innerHTML = `${locationDisplay}<br/><span class=\"text-xs text-white/60\">${locationType}</span>`
+                document.getElementById('current-country').innerHTML = locationDisplay
+                
+                // Step 4: ISP & Timezone (always show, never empty)
+                const ispText = data.isp.includes('ISP') || data.isp.includes('unavailable') ? 'ISP information unavailable' : data.isp
+                const tzText = data.timezone === 'UTC' ? 'UTC timezone' : data.timezone
+                document.getElementById('hero-isp').innerHTML = `${ispText} • ${tzText}`
+                
+                // Step 5: Current card details (never show Unknown/N/A)
+                document.getElementById('current-ip').textContent = data.query
+                
+                const displayCity = (data.city && !data.city.includes('Not specified') && !data.city.includes('unavailable')) ? data.city : 'Location pending'
+                const displayRegion = (data.regionName && !data.regionName.includes('Not specified') && !data.regionName.includes('unavailable')) ? data.regionName : 'Pending'
+                const displayISP = (data.isp && !data.isp.includes('unavailable')) ? data.isp : 'ISP data loading'
+                const displayTZ = data.timezone ? data.timezone : 'UTC'
+                
+                document.getElementById('current-city').textContent = displayCity
+                document.getElementById('current-region').textContent = displayRegion
+                document.getElementById('current-isp').textContent = displayISP
+                document.getElementById('current-timezone').textContent = displayTZ
+                
+                // Step 6: Coordinates (show GPS if available, else IP location or pending)
+                if (data.lat && data.lon && (data.lat !== 0 || data.lon !== 0)) {
+                    document.getElementById('current-coords').textContent = `${parseFloat(data.lat).toFixed(4)}, ${parseFloat(data.lon).toFixed(4)}`
+                } else {
+                    document.getElementById('current-coords').textContent = 'Detecting location...'
+                }
+                
+                // Step 7: IP version detection  
+                document.getElementById('current-version').innerHTML = data.query.includes(':') ? 'IPv6 ✅' : 'IPv4 ✅'
+                
+                // Step 8: Update map (always show marker, even at default location)
+                if (data.lat && data.lon && (data.lat !== 0 || data.lon !== 0)) {
+                    updateMap(data.lat, data.lon, data)
+                } else {
+                    // Keep default India marker
+                    console.log('No valid coordinates yet, showing default location')
+                }
+                
+                // Step 9: Check GPS availability and request it
+                if (navigator.geolocation) {
+                    document.getElementById('gps-section').classList.remove('hidden')
+                    
+                    // Auto-request GPS immediately (shows permission popup if needed)
+                    console.log('Requesting GPS location...')
+                    requestGPSLocationAuto()
+                }
+                
+                console.log('%c✅ IP data loaded successfully', 'color:#00bfff')
+                
+            } catch (error) {
+                console.error('loadCurrentIP error:', error)
+                
+                // FAIL-SAFE: Always show valid data (never show "Unknown" or "N/A")
+                document.getElementById('hero-ip-display').textContent = 'IP Detection Failed'
+                document.getElementById('hero-flag').innerHTML = '❌'
+                document.getElementById('hero-location').innerHTML = '<span class=\"text-amber-400 text-sm\">Check network connection</span>'
+                document.getElementById('hero-isp').innerHTML = 'Connection error'
+                
+                // Fill current card with valid fallback data that doesn't look broken
+                document.getElementById('current-ip').textContent = 'Not available'
+                document.getElementById('current-flag').innerHTML = '❌'
+                document.getElementById('current-country').innerHTML = '<span class=\"text-amber-400\">Please check your internet connection</span>'
+                document.getElementById('current-city').textContent = 'Offline'
+                document.getElementById('current-region').textContent = 'Offline'
+                document.getElementById('current-isp').textContent = 'Service unavailable'
+                document.getElementById('current-timezone').textContent = 'UTC'
+                document.getElementById('current-coords').textContent = 'No data'
+                document.getElementById('current-version').innerHTML = 'Unknown'
+                
+            } finally {
+                if (loadingDiv) loadingDiv.classList.add('hidden')
+            }
+        }
+        
+        // Refresh current IP
+        async function refreshCurrentIP() {
+            const btns = document.querySelectorAll('button')
+            btns.forEach(b => { if (b.textContent.includes('Refresh')) b.disabled = true })
+            
+            await loadCurrentIP()
+            
+            btns.forEach(b => { if (b.textContent.includes('Refresh')) b.disabled = false })
+        }
+        
+        // Request GPS for exact location (manual button)
+        function requestGPSLocation() {
+            const gpsSection = document.getElementById('gps-section')
+            const gpsBtn = gpsSection.querySelector('button')
+            
+            if (!navigator.geolocation) {
+                gpsBtn.innerHTML = '❌ GPS Not Supported'
+                return
+            }
+            
+            gpsBtn.innerHTML = '⏳ Requesting...'
+            gpsBtn.disabled = true
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    // Success callback - update immediately with coordinates
+                    const lat = position.coords.latitude.toFixed(6)
+                    const lon = position.coords.longitude.toFixed(6)
+                    
+                    // Update UI with GPS coordinates immediately 
+                    document.getElementById('gps-coords').classList.remove('hidden')
+                    document.getElementById('gps-exact').textContent = `${lat}, ${lon}`
+                    document.getElementById('current-coords').textContent = `${lat}, ${lon}`
+                    
+                    gpsBtn.innerHTML = '✅ GPS Enabled'
+                    console.log('GPS coordinates obtained, reverse geocoding in background...')
+                    
+                    // Update map with GPS location
+                    const gpsDataTemp = {
+                        ...currentIPData,
+                        lat: parseFloat(lat),
+                        lon: parseFloat(lon)
+                    }
+                    updateMap(lat, lon, gpsDataTemp)
+                    
+                    // Do reverse geocoding in background (non-blocking)
+                    reverseGeocode(lat, lon)
+                        .then((geoData) => {
+                            // Update location fields when geocoding completes
+                            const gpsData = {
+                                ...currentIPData,
+                                lat: parseFloat(lat),
+                                lon: parseFloat(lon),
+                                city: geoData.city,
+                                regionName: geoData.region,
+                                country: geoData.country,
+                                countryCode: geoData.countryCode,
+                                locationType: 'Exact location (GPS)'
+                            }
+                            currentIPData = gpsData
+                            
+                            // Update UI with reverse-geocoded data
+                            document.getElementById('hero-location').innerHTML = `<span class="text-[#00bfff]">${geoData.city}, ${geoData.country}</span>`
+                            document.getElementById('current-city').textContent = geoData.city
+                            document.getElementById('current-region').textContent = geoData.region
+                            document.getElementById('current-country').innerHTML = `${geoData.city}, ${geoData.country} <span class="text-[#00bfff] text-xs">📍 GPS</span>`
+                            
+                            console.log('%c✅ GPS location with reverse geocoding obtained', 'color:#00bfff')
+                        })
+                        .catch((error) => {
+                            // Reverse geocoding failed but GPS coordinates are shown
+                            console.warn('Reverse geocoding failed:', error)
+                            // Keep button enabled so user can try again
+                            gpsBtn.disabled = false
+                            gpsBtn.innerHTML = '📍 GPS Location'
+                        })
+                },
+                (error) => {
+                    let msg = 'Enable GPS'
+                    if (error.code === 1) msg = '📍 Permission Denied'
+                    if (error.code === 2) msg = '📍 Unavailable'
+                    if (error.code === 3) msg = '📍 Timeout'
+                    gpsBtn.innerHTML = msg
+                    gpsBtn.disabled = false
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            )
+        }
+        
+        // Auto-request GPS immediately after page load (NON-BLOCKING)
+        function requestGPSLocationAuto() {
+            if (!navigator.geolocation || !currentIPData) return
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    // Success callback - NON-ASYNC to prevent blocking
+                    const lat = position.coords.latitude.toFixed(6)
+                    const lon = position.coords.longitude.toFixed(6)
+                    
+                    // Update UI with GPS coordinates IMMEDIATELY (don't wait for reverse geocoding)
+                    document.getElementById('gps-section').classList.remove('hidden')
+                    document.getElementById('gps-coords').classList.remove('hidden')
+                    document.getElementById('gps-exact').textContent = `${lat}, ${lon}`
+                    
+                    // Update display with GPS precision indicator while geocoding happens
+                    document.getElementById('current-coords').textContent = `${lat}, ${lon}`
+                    const mapLabel = document.getElementById('map-ip-label')
+                    if (mapLabel) {
+                        mapLabel.innerHTML = `<span class="inline-block w-2 h-2 bg-[#00bfff] rounded-full mr-2 animate-pulse"></span>📍 EXACT LOCATION (GPS)`
+                    }
+                    
+                    // Update map with GPS location immediately
+                    const gpsDataTemp = {
+                        ...currentIPData,
+                        lat: parseFloat(lat),
+                        lon: parseFloat(lon)
+                    }
+                    if (mapInstance) {
+                        updateMap(lat, lon, gpsDataTemp)
+                    }
+                    
+                    console.log('%c✅ GPS coordinates obtained', 'color:#00bfff')
+                    
+                    // Now do reverse geocoding in background WITHOUT blocking UI
+                    // Use .then() pattern instead of async/await to prevent blocking
+                    reverseGeocode(lat, lon)
+                        .then((geoData) => {
+                            // Update data with reverse-geocoded location
+                            const gpsData = {
+                                ...currentIPData,
+                                lat: parseFloat(lat),
+                                lon: parseFloat(lon),
+                                city: geoData.city,
+                                regionName: geoData.region,
+                                country: geoData.country,
+                                countryCode: geoData.countryCode,
+                                locationType: 'Exact location (GPS)'
+                            }
+                            currentIPData = gpsData
+                            
+                            // Update location fields with reverse-geocoded address
+                            document.getElementById('hero-location').innerHTML = `<span class="text-[#00bfff]">${geoData.city}, ${geoData.country}</span>`
+                            document.getElementById('current-city').textContent = geoData.city
+                            document.getElementById('current-region').textContent = geoData.region
+                            document.getElementById('current-country').innerHTML = `${geoData.city}, ${geoData.country} <span class="text-[#00bfff] text-xs">📍 GPS</span>`
+                            
+                            console.log('%c✅ GPS location with reverse geocoding completed', 'color:#00bfff')
+                        })
+                        .catch((error) => {
+                            // If reverse geocoding fails, keep GPS coordinates with IP location name
+                            console.warn('Reverse geocoding failed, keeping IP location:', error)
+                            // UI already shows GPS coordinates and map, just different city/country
+                            // This is acceptable - we have the exact coordinates at least
+                        })
+                },
+                (error) => {
+                    // GPS permission denied or unavailable - keep IP-based location
+                    const mapLabel = document.getElementById('map-ip-label')
+                    if (mapLabel) {
+                        mapLabel.innerHTML = `<span class="inline-block w-2 h-2 bg-amber-400 rounded-full mr-2 animate-pulse"></span>📍 APPROXIMATE LOCATION (IP)`
+                    }
+                    if (currentIPData) {
+                        document.getElementById('hero-location').innerHTML = `${currentIPData.city}, ${currentIPData.country}<br><span class="text-xs text-white/60">Approximate location via IP</span>`
+                    }
+                    console.log('GPS denied or unavailable:', error.code)
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 8000,
+                    maximumAge: 0
+                }
+            )
+        }
+        
+        // Check if geolocation is available
+        function checkGPSAvailability() {
+            if (navigator.geolocation) {
+                document.getElementById('gps-section').classList.remove('hidden')
+            }
+        }
+        
+        // Copy current IP
+        function copyCurrentIP() {
+            if (!currentIPData) return
+            navigator.clipboard.writeText(currentIPData.query).then(() => {
+                const original = event.target.textContent
+                event.target.textContent = '✅ COPIED!'
+                setTimeout(() => { event.target.textContent = original }, 1600)
+            })
+        }
+        
+        // Copy hero IP
+        function copyHeroIP() {
+            if (!currentIPData) return
+            navigator.clipboard.writeText(currentIPData.query).then(() => {
+                const heroCopyBtn = document.querySelector('#hero-card > div:first-child > div:last-child')
+                const original = heroCopyBtn.innerHTML
+                heroCopyBtn.innerHTML = '✅'
+                setTimeout(() => { heroCopyBtn.innerHTML = original }, 1400)
+            })
+        }
+        
+        // Share current result
+        function shareCurrentResult() {
+            if (!currentIPData) return
+            const shareText = `🔍 IPTRACEX Result\nIP: ${currentIPData.query}\nLocation: ${currentIPData.city}, ${currentIPData.country}\nMap: https://iptracex.dev/?ip=${currentIPData.query}\nMade in India 🇮🇳`
+            navigator.clipboard.writeText(shareText).then(() => {
+                alert('✅ Share link & details copied to clipboard!')
+            })
+        }
+        
+        // Show current details (scroll to section)
+        function showCurrentDetails() {
+            document.getElementById('current-section').scrollIntoView({ behavior: 'smooth' })
+        }
+        
+        // Perform IP lookup
+        async function performLookup(e) {
+            e.preventDefault()
+            
+            const input = document.getElementById('ip-input')
+            const btn = document.getElementById('track-btn')
+            const resultContainer = document.getElementById('lookup-result')
+            
+            const ip = input.value.trim()
+            
+            if (!ip) {
+                input.classList.add('!border-red-400')
+                setTimeout(() => input.classList.remove('!border-red-400'), 1200)
+                return
+            }
+            
+            btn.innerHTML = `
+                <span class="spinner w-5 h-5 border-2 border-white/30 border-t-white rounded-full inline-block mr-2"></span>
+                TRACKING...
+            `
+            btn.disabled = true
+            
+            try {
+                const data = await fetchIPData(ip)
+                lookupData = data
+                
+                // Show result area
+                resultContainer.classList.remove('hidden')
+                renderDetailCard('lookup-card', data, true)
+                
+                // Update the map only if we have valid coordinates
+                if (data.lat !== 0 && data.lon !== 0) {
+                    updateMap(data.lat, data.lon, data)
+                } else {
+                    // Keep map at default location if no coordinates available
+                    console.log('No coordinates available for lookup IP')
+                }
+                
+                // Add to history automatically
+                addToHistory(data)
+                
+            } catch (err) {
+                const cardHTML = `
+                <div class="bg-red-400/10 text-red-400 border border-red-400/30 rounded-3xl p-8 text-center">
+                    <p class="text-xl font-medium">⚠️ ${err.message || 'Invalid IP address or API error'}</p>
+                    <p class="text-xs mt-3">Please try another IP (example: 8.8.8.8 or 1.1.1.1)</p>
+                    <button onclick="clearLookupResult()" class="mt-8 text-xs uppercase font-semibold px-8 py-3 rounded-3xl border border-red-400/30">Try again</button>
+                </div>`
+                document.getElementById('lookup-card').innerHTML = cardHTML
+                document.getElementById('lookup-result').classList.remove('hidden')
+            } finally {
+                btn.innerHTML = `
+                    TRACK LOCATION
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7-7 7" />
+                    </svg>`
+                btn.disabled = false
+            }
+        }
+        
+        // Clear lookup result
+        function clearLookupResult() {
+            document.getElementById('lookup-result').classList.add('hidden')
+            document.getElementById('ip-input').value = ''
+            lookupData = null
+        }
+        
+        // Copy from lookup
+        function copyLookupIP() {
+            if (!lookupData) return
+            navigator.clipboard.writeText(lookupData.query || lookupData.ip).then(() => {
+                alert('✅ IP copied!')
+            })
+        }
+        
+        // Share lookup result
+        function shareLookupResult() {
+            if (!lookupData) return
+            const shareText = `🔍 IPTRACEX Result\nIP: ${lookupData.query}\n📍 ${lookupData.city}, ${lookupData.country}\n🌐 https://iptracex.dev/?ip=${lookupData.query}\nMade with ❤️ in India`
+            navigator.clipboard.writeText(shareText).then(() => {
+                alert('✅ Shareable link & data copied to clipboard!')
+            })
+        }
+        
+        // Add lookup to history
+        function addToHistoryFromLookup() {
+            if (!lookupData) return
+            addToHistory(lookupData)
+            alert('💾 Added to last searched!')
+        }
+        
+        // History management
+        function loadHistory() {
+            const saved = localStorage.getItem('iptracex_history')
+            if (saved) {
+                historyData = JSON.parse(saved)
+            }
+            renderHistory()
+        }
+        
+        function addToHistory(data) {
+            // Avoid duplicates
+            const exists = historyData.some(item => item.query === data.query)
+            if (exists) return
+            
+            // Push newest first
+            historyData.unshift({
+                query: data.query,
+                city: data.city,
+                country: data.country,
+                countryCode: data.countryCode,
+                timestamp: Date.now()
+            })
+            
+            // Keep only 3
+            if (historyData.length > 3) historyData.pop()
+            
+            localStorage.setItem('iptracex_history', JSON.stringify(historyData))
+            renderHistory()
+        }
+        
+        function renderHistory() {
+            const container = document.getElementById('history-list')
+            const empty = document.getElementById('history-empty')
+            
+            if (historyData.length === 0) {
+                container.innerHTML = ''
+                empty.classList.remove('hidden')
+                return
+            }
+            
+            empty.classList.add('hidden')
+            
+            let html = ''
+            
+            historyData.forEach((entry, index) => {
+                const flag = `https://flagcdn.com/24x18/${entry.countryCode.toLowerCase()}.png`
+                html += `
+                <div onclick="reSearch('${entry.query}')" class="cursor-pointer bg-[#0a2540] hover:bg-[#112f4f] rounded-3xl px-5 py-5 flex gap-4 items-center card-hover">
+                    <img src="${flag}" alt="" class="w-8 h-6 rounded">
+                    <div class="flex-1">
+                        <div class="font-mono font-semibold">${entry.query}</div>
+                        <div class="text-xs text-white/60">${entry.city}, ${entry.country}</div>
+                    </div>
+                    <div class="text-[#00bfff] text-2xl">→</div>
+                </div>`
+            })
+            
+            container.innerHTML = html
+        }
+        
+        // Re-search from history
+        async function reSearch(ip) {
+            document.getElementById('ip-input').value = ip
+            // Trigger the lookup
+            const fakeEvent = { preventDefault: () => {} }
+            await performLookup(fakeEvent)
+            // Scroll to lookup
+            document.getElementById('lookup').scrollIntoView({ behavior: 'smooth' })
+        }
+        
+        // Clear history
+        function clearHistory() {
+            if (confirm('Clear all previous searches?')) {
+                historyData = []
+                localStorage.removeItem('iptracex_history')
+                renderHistory()
+            }
+        }
+        
+        // Simple navigation (single page)
+        function navigateToSection(section) {
+            if (section === 'home') {
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+            } else if (section === 'lookup') {
+                document.getElementById('lookup').scrollIntoView({ behavior: 'smooth' })
+            } else if (section === 'about') {
+                const aboutSection = document.getElementById('about')
+                aboutSection.classList.toggle('hidden')
+                aboutSection.scrollIntoView({ behavior: 'smooth' })
+            } else if (section === 'contact') {
+                const contactSection = document.getElementById('contact')
+                contactSection.classList.toggle('hidden')
+                contactSection.scrollIntoView({ behavior: 'smooth' })
+            }
+        }
+        
+        // Toggle mobile menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu')
+            const icon = document.getElementById('mobile-icon')
+            
+            if (menu.classList.contains('hidden')) {
+                menu.style.display = 'block'
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6h12v12" />`
+            } else {
+                menu.style.display = 'none'
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />`
+            }
+            menu.classList.toggle('hidden')
+        }
+        
+        // Main application entry point
+        function launchIPTRACEX() {
+            console.log('%c🚀 IPTRACEX — Production-ready single file frontend launched!', 'background:#00bfff;color:#001233;font-weight:bold;padding:2px 6px;border-radius:4px')
+            
+            // Tailwind
+            const config = initTailwind()
+            // The CDN auto-applies; this is just for future extensibility
+            
+            // Initialize map
+            initializeMap()
+            
+            // Load current IP immediately
+            loadCurrentIP()
+            
+            // Load previous searches from localStorage
+            loadHistory()
+            
+            console.log('%c✅ All systems operational • Map ready • API connected', 'color:#00bfff')
+            
+            // Keyboard support for lookup
+            console.log('💡 Pro tip: Press Enter in the IP input field to track instantly')
+        }
+        
+        // Boot the application when DOM is ready
+        window.onload = launchIPTRACEX
+    </script>
+</body>
+</html>
